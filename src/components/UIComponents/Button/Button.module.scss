@@ -5,6 +5,13 @@
     margin: 5px;
     user-select: none;
     box-shadow: 2px 5px 10px lightgrey;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+.Button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
 }
 .Button img {
     height: 30px;

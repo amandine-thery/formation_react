@@ -1,7 +1,7 @@
 {
   "messages": [
     {
-      "id": 0,
+      "id": "0",
       "userId": "alex",
       "message": "Demat breizh",
       "heure": "20200707112900"
@@ -10,19 +10,19 @@
       "userId": "jean-raoul du cable",
       "message": "Hello small britain",
       "heure": "20200707120001",
-      "id": 1
+      "id": "1"
     },
     {
       "userId": "jean-raoul du cable",
       "message": "Hello small britain",
       "heure": "20210707120001",
-      "id": 2
+      "id": "2"
     },
     {
       "userId": "jean-raoul du cable",
       "message": "Hello small britain",
       "heure": "20210708120001",
-      "id": 3
+      "id": "3"
     }
   ],
   "users": [
@@ -36,5 +36,6 @@
       "nickname": "jean-raoul du cable",
       "img": "jr.jpg"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

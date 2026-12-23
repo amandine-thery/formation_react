@@ -21,24 +21,28 @@ const Button = (props) => {
       target.classList.remove(styles.onclick);
     }, 500);
 
-    props.onClick(event);
+    props.onClick?.(event);
   }
   return (
-  <div className={styles.Button} data-testid="Button" onClick={onclick} style={{border:`1px solid $(props.bgColor)`}}>
-    <div className={styles.container} style={{backgroundColor:props.bgColor}}>
+  <button className={styles.Button} data-testid="Button" type={props.type} disabled={props.disabled} onClick={onclick} style={{border:`1px solid ${props.bgColor}`}}>
+    <span className={styles.container} style={{backgroundColor:props.bgColor}}>
       {props.children}
-    </div>
-  </div>
+    </span>
+  </button>
 )};
 
 Button.propTypes={
 
   onClick: PropTypes.func, //facultative
   bgColor: PropTypes.string.isRequired,
+  type: PropTypes.oneOf(['button', 'submit', 'reset']),
+  disabled: PropTypes.bool,
 }
 
 Button.defaultProps={
   bgColor:'tomato',
+  type:'button',
+  disabled:false,
   onClick:(evt)=>{},
 }
 

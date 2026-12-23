@@ -1,18 +1,31 @@
-.TchatSender { // c'est le module
-    height: 80px;
+.TchatSender {
+    min-height: 80px;
+    padding: 8px;
+    box-sizing: border-box;
+}
+.TchatSender form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 .TchatSender input {
-    position: absolute;
-    left: 5px;
-    width: calc(100vw - 160px);
+    flex: 1;
+    min-width: 0;
     height: 45px;
-    font-size: 20pt;
-    margin-top: 15px;
+    font-size: clamp(16px, 4vw, 24px);
+    padding: 0 8px;
+    box-sizing: border-box;
     border: none;
     outline: none; //bordure de la saisie
 }
 
-.TchatSender>form>*:not(input) {
-    position: absolute;
-    right: 5px;
+.error {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #f1a7a0;
+    border-radius: 4px;
+    background: #fff1f0;
+    color: #8a1c13;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }

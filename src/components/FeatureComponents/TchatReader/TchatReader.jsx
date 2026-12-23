@@ -1,74 +1,101 @@
-import React, {useState, useEffect} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import styles from './TchatReader.module.scss';
-import * as moment from 'moment';
+import moment from 'moment';
 
-const TchatReader = (props) => { // paramètres autour de props pas obligatoires, ça le devient si plusieurs paramètres
-  let [messages, setMessages] = useState([
-    {id:0, userId:"alex", message:"Demat breizh"}, 
-    {id:1, userId:"jean-raoul", message:"Hello Great Britain"}
-  ]);// pour le changement d'etat
+const INITIAL_LAST_RELOAD = '20200707000000';
 
-  let [lastReload, setLastReload] = useState(moment('2020-07-07').format('YYYYMMDDHHmmss'));
+const TchatReader = ({ nickname }) => {
+  const [messages, setMessages] = useState([]);
+  const [lastReload, setLastReload] = useState(INITIAL_LAST_RELOAD);
+  const lastReloadRef = useRef(INITIAL_LAST_RELOAD);
+  const latestMessageRef = useRef(null);
 
-  // Similaire à componentDidMount et componentDidUpdate :  
-  useEffect(() => {   
-    getRestMessages();
-    setInterval(getRestMessages, 2000);
-  }, []);// [] pour ne faire componentDidMount une seule fois
-
-  const Moment=moment; //alias pour les fonctions
-  const getRestMessages = () => {
-    fetch('http://localhost:4456/messages?_sort=heure&_order=desc&_expand=user&heure_gte='+lastReload).then(r=>r.json()).then(r=>{
-      setMessages([...messages, ...r]);//spread operator ...messages
-      let lastRevievedMessageDate = lastReload;
-      const l = r.find(e=>{ 
-        if (e.heure >lastRevievedMessageDate) {
-          lastRevievedMessageDate = e.heure;
-        }
-      });
-      setLastReload(lastRevievedMessageDate);
+  const getRestMessages = async () => {
+    const query = new URLSearchParams({
+      'heure:gte': lastReloadRef.current,
+      _sort: '-heure',
     });
-  }
+
+    try {
+      const response = await fetch(`http://localhost:4456/messages?${query}`);
+      if (!response.ok) return;
+
+      const receivedMessages = await response.json();
+      if (!Array.isArray(receivedMessages)) return;
+
+      setMessages((currentMessages) => {
+        const knownIds = new Set(currentMessages.map((message) => String(message.id)));
+        const newMessages = receivedMessages.filter(
+          (message) => !knownIds.has(String(message.id))
+        );
+        return [...currentMessages, ...newMessages].sort((a, b) =>
+          (a.heure || '').localeCompare(b.heure || '')
+        );
+      });
+
+      const newestHeure = receivedMessages.reduce(
+        (newest, message) => (message.heure > newest ? message.heure : newest),
+        lastReloadRef.current
+      );
+      if (newestHeure > lastReloadRef.current) {
+        lastReloadRef.current = newestHeure;
+        setLastReload(newestHeure);
+      }
+    } catch {
+      // Le lecteur conserve les messages déjà chargés tant que l’API est indisponible.
+    }
+  };
+
+  useEffect(() => {
+    getRestMessages();
+    const intervalId = setInterval(getRestMessages, 2000);
+    return () => clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    latestMessageRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+  }, [messages]);
 
   return (
     <>
-      <br />last reload : {moment(lastReload.substring(0,8)+'T'+lastReload.substring(8)).format('DD-MM-YYYY HH:mm:ss')}
+      <br />
+      last reload : {moment(lastReload, 'YYYYMMDDHHmmss').format('DD-MM-YYYY HH:mm:ss')}
       <div className={styles.TchatReader}>
-        {
-          // key : nécessaire pour react avec les boucles
-          messages.map((e,i)=>{
-            return <TchatMessage message={e} nickname={props.nickname} key={`message-${i}`}/>
-          })
-        }
+        {messages.map((message, index) => (
+          <TchatMessage
+            message={message}
+            nickname={nickname}
+            key={message.id ?? `${message.userId}-${message.heure}-${index}`}
+          />
+        ))}
+        <div ref={latestMessageRef} />
       </div>
     </>
-  )
+  );
 };
 
 TchatReader.propTypes = {
   nickname: PropTypes.string,
 };
 
-/**
- * 
- * @param {*} props 
- */
-export const TchatMessage = (props) => { //pour le rendre disponible à l'export via import TchatReacher, {TchatMessage}
-  const isMine = props.nickname === props.message.userId;
+export const TchatMessage = ({ message, nickname }) => {
+  const isMine = nickname === message.userId;
   return (
-    <div style={{ textAlign: (isMine ? 'right' : 'left') }}>
-      <div className={styles.TchatMessage + (isMine?" "+styles.mine:"")}>
-        {props.message.message}
-        <div style={{ color: 'black', fontSize: '12pt', textAlign: 'right', fontStyle:'italic' }}>Emis par : {props.message.userId}</div>
+    <div style={{ textAlign: isMine ? 'right' : 'left' }}>
+      <div className={`${styles.TchatMessage}${isMine ? ` ${styles.mine}` : ''}`}>
+        {message.message}
+        <div style={{ color: 'black', fontSize: '12pt', textAlign: 'right', fontStyle: 'italic' }}>
+          Emis par : {message.userId}
         </div>
+      </div>
     </div>
-    );
-}; 
-
-TchatMessage.propTypes = {
-  message: PropTypes.object, // on ne peut pas définir en jsx la structure de l'objet contrairement à tsx
-  nickname: PropTypes.string, // pas une obligation
+  );
 };
 
-export default TchatReader; // correspond à l'import dans un autre fichier
+TchatMessage.propTypes = {
+  message: PropTypes.object,
+  nickname: PropTypes.string,
+};
+
+export default TchatReader;
